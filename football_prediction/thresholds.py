@@ -21,7 +21,10 @@ def predict_with_threshold(
 ) -> pd.Series:
     target_index = model_classes.index(target_class)
     other_indexes = [i for i in range(len(model_classes)) if i != target_index]
-    fallback = [model_classes[i] for i in np.asarray(probabilities)[:, other_indexes].argmax(axis=1)]
+    fallback = [
+        model_classes[i]
+        for i in np.asarray(probabilities)[:, other_indexes].argmax(axis=1)
+    ]
 
     return pd.Series(
         np.where(probabilities[:, target_index] >= threshold, target_class, fallback),
@@ -30,7 +33,9 @@ def predict_with_threshold(
     )
 
 
-def target_class_probabilities(result: ExperimentResult, target_class: str) -> np.ndarray:
+def target_class_probabilities(
+    result: ExperimentResult, target_class: str
+) -> np.ndarray:
     model = result.final_model.model
 
     if not hasattr(model, "predict_proba"):
@@ -84,9 +89,13 @@ def evaluate_thresholds(
                 f"{target_class}_precision": class_report.get("precision", 0.0),
                 f"{target_class}_recall": class_report.get("recall", 0.0),
                 f"{target_class}_f1": class_report.get("f1-score", 0.0),
-                f"verdadeiros_{target_class}": int((predicted_as_target & is_target).sum()),
+                f"verdadeiros_{target_class}": int(
+                    (predicted_as_target & is_target).sum()
+                ),
                 f"falsos_{target_class}": int((predicted_as_target & ~is_target).sum()),
-                f"{target_class}_perdidos": int((~predicted_as_target & is_target).sum()),
+                f"{target_class}_perdidos": int(
+                    (~predicted_as_target & is_target).sum()
+                ),
             }
         )
 
@@ -100,11 +109,6 @@ def precision_recall_frontier(
     result: ExperimentResult,
     target_class: str | None = None,
 ) -> pd.DataFrame:
-    """Fronteira completa de precisão x revocação da classe de interesse.
-
-    É o gráfico que permite comparar este trabalho com um ponto de operação
-    publicado por outro autor sem depender da escolha de limiar de cada um.
-    """
     target_class = target_class or result.config.target.positive_label
     probabilities = target_class_probabilities(result, target_class)
     target_index = result.model_classes.index(target_class)
@@ -130,5 +134,4 @@ def precision_recall_frontier(
 
 
 def precision_at_recall(frontier: pd.DataFrame, recall_target: float) -> pd.Series:
-    """Precisão deste modelo na revocação em que outro trabalho opera."""
     return frontier.iloc[(frontier["recall"] - recall_target).abs().argmin()]

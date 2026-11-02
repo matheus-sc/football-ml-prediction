@@ -9,7 +9,14 @@ from sklearn.metrics import (
     f1_score,
 )
 
-from .config import HYPERPARAMETER_KEYS, MODEL_NAMES, ExperimentConfig, TargetConfig
+from .config import (
+    BASE_MODEL_NAMES,
+    ENSEMBLE_MODEL_NAMES,
+    HYPERPARAMETER_KEYS,
+    MODEL_NAMES,
+    ExperimentConfig,
+    TargetConfig,
+)
 from .evaluation import ExperimentResult, run_experiment
 from .models import get_classifier
 
@@ -17,6 +24,25 @@ from .models import get_classifier
 def summarize_hyperparameters(classifier) -> dict:
     params = classifier.get_params()
     return {key: params[key] for key in HYPERPARAMETER_KEYS if key in params}
+
+
+def describe_model(
+    classifier_name: str, include_draws: bool, random_state: int
+) -> dict:
+    if classifier_name not in ENSEMBLE_MODEL_NAMES:
+        return summarize_hyperparameters(
+            get_classifier(classifier_name, include_draws, random_state)
+        )
+
+    combinacao = {
+        "voting_hard": "voto majoritário sobre as classes previstas",
+        "voting_soft": "média das probabilidades",
+        "stacking": "regressão logística sobre as probabilidades (cv interna de 5 folds)",
+    }
+    return {
+        "modelos_base": ", ".join(BASE_MODEL_NAMES),
+        "combinacao": combinacao[classifier_name],
+    }
 
 
 def summarize_experiment(result: ExperimentResult) -> dict:
@@ -55,12 +81,10 @@ def summarize_experiment(result: ExperimentResult) -> dict:
             result.predictions,
             average="macro",
         ),
-        "hiperparametros": summarize_hyperparameters(
-            get_classifier(
-                result.config.classifier_name,
-                target.include_draws,
-                result.config.random_state,
-            )
+        "hiperparametros": describe_model(
+            result.config.classifier_name,
+            target.include_draws,
+            result.config.random_state,
         ),
     }
 

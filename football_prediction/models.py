@@ -11,6 +11,8 @@ from sklearn.preprocessing import LabelEncoder, OneHotEncoder, StandardScaler
 from sklearn.svm import SVC
 from xgboost import XGBClassifier
 
+from .config import ENSEMBLE_MODEL_NAMES
+
 
 @dataclass(frozen=True)
 class ModelBuildResult:
@@ -28,7 +30,6 @@ def needs_scaling(classifier_name: str) -> bool:
 
 def build_model_registry(random_state: int) -> dict[bool, dict[str, object]]:
     return {
-        # Cenário sem empates
         False: {
             "naive_bayes": GaussianNB(var_smoothing=0.046667),
             "svm": SVC(
@@ -61,7 +62,6 @@ def build_model_registry(random_state: int) -> dict[bool, dict[str, object]]:
                 random_state=random_state,
             ),
         },
-        # Cenário com empates
         True: {
             "naive_bayes": GaussianNB(var_smoothing=0.046667),
             "svm": SVC(
@@ -190,6 +190,22 @@ def build_model(
     categorical_features: list[str],
     y_train: pd.Series,
 ) -> ModelBuildResult:
+    if classifier_name in ENSEMBLE_MODEL_NAMES:
+        from .ensemble import build_ensemble
+
+        ensemble = build_ensemble(
+            classifier_name,
+            include_draws,
+            random_state,
+            numeric_features,
+            categorical_features,
+        )
+        return ModelBuildResult(
+            model=Pipeline(steps=[("classifier", ensemble)]),
+            model_y_train=y_train,
+            target_encoder=None,
+        )
+
     scale_numeric_features = needs_scaling(classifier_name)
     preprocessor = build_preprocessor(
         numeric_features,

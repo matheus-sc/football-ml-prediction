@@ -126,7 +126,9 @@ def evaluate_k_fold(
             model_result.model.predict(X_validation),
             model_result.target_encoder,
         )
-        model_classes = get_model_classes(model_result.model, model_result.target_encoder)
+        model_classes = get_model_classes(
+            model_result.model, model_result.target_encoder
+        )
         final_model_classes = list(model_classes)
 
         fold_results.append(
@@ -172,7 +174,9 @@ def fit_and_evaluate_final_model(
     config: ExperimentConfig,
 ) -> FinalModelResult:
     target = config.target
-    numeric_features, categorical_features = infer_column_types(train_df, feature_columns)
+    numeric_features, categorical_features = infer_column_types(
+        train_df, feature_columns
+    )
     X_train = train_df[feature_columns]
     y_train = train_df[target.target_column]
     X_test = test_df[feature_columns]
@@ -196,7 +200,9 @@ def fit_and_evaluate_final_model(
         model_result.model.predict(X_test),
         model_result.target_encoder,
     )
-    model_classes = list(get_model_classes(model_result.model, model_result.target_encoder))
+    model_classes = list(
+        get_model_classes(model_result.model, model_result.target_encoder)
+    )
     prediction_examples = X_test.copy()
     prediction_examples["resultado_real"] = test_df[target.raw_target_column].values
     prediction_examples["vencedor_real"] = y_test.values
@@ -229,9 +235,12 @@ def run_experiment(config: ExperimentConfig) -> ExperimentResult:
         shuffle=True,
         random_state=config.random_state,
     )
-    fold_results_df, y_validation_all, validation_predictions, validation_model_classes = (
-        evaluate_k_fold(train_df, dataset.feature_columns, config)
-    )
+    (
+        fold_results_df,
+        y_validation_all,
+        validation_predictions,
+        validation_model_classes,
+    ) = evaluate_k_fold(train_df, dataset.feature_columns, config)
     final_model = fit_and_evaluate_final_model(
         train_df,
         test_df,
@@ -276,10 +285,14 @@ def print_experiment_summary(result: ExperimentResult) -> None:
     print(f"Dataset: {config.target.dataset_path.name}")
     print(f"Target original: {config.target.raw_target_column}")
     print(f"Target modelado: {config.target.target_column}")
-    print(f"Split: {1 - config.test_size:.0%} treino / {config.test_size:.0%} teste final")
+    print(
+        f"Split: {1 - config.test_size:.0%} treino / {config.test_size:.0%} teste final"
+    )
     print(f"Cenário: {config.target.scenario_name}")
     print(f"Empates removidos: {result.removed_draws_count}")
-    print(f"Colunas descartadas: {', '.join(config.target.excluded_columns) or 'nenhuma'}")
+    print(
+        f"Colunas descartadas: {', '.join(config.target.excluded_columns) or 'nenhuma'}"
+    )
     print(f"Features usadas: {len(result.feature_columns)}")
     print(f"Exemplos de treino: {len(result.train_df)}")
     print(f"Exemplos de teste final: {len(result.test_df)}")

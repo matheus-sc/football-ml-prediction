@@ -14,12 +14,6 @@ ODDS_CLASSES = ("casa", "empate", "fora")
 
 
 def implied_probabilities(df: pd.DataFrame) -> np.ndarray:
-    """Probabilidades implícitas das odds, normalizadas para somar 1.
-
-    A soma de 1/odds excede 1 porque embute a margem da casa (o overround, ~6,5%
-    nesta base). Normalizar remove essa margem e devolve probabilidades comparáveis
-    com as que os modelos produzem.
-    """
     odds = df.loc[:, list(ODDS_COLUMNS)].replace(0, np.nan).to_numpy(dtype=float)
     inverse = np.divide(1.0, odds, out=np.full_like(odds, np.nan), where=odds > 0)
     totals = np.nansum(inverse, axis=1, keepdims=True)
@@ -35,7 +29,6 @@ def implied_probabilities(df: pd.DataFrame) -> np.ndarray:
 def _resolve_labels(
     result: ExperimentResult, class_predictions: np.ndarray
 ) -> np.ndarray:
-    """Converte casa/empate/fora para os rótulos do cenário (binário ou não)."""
     target = result.config.target
 
     if target.include_draws:
@@ -94,7 +87,6 @@ def compare_with_baselines(
     result: ExperimentResult,
     strategies: tuple[str, ...] = ("majority", "odds", "odds_prior"),
 ) -> pd.DataFrame:
-    """Métricas do modelo e das linhas de base sobre o mesmo conjunto de teste."""
     target = result.config.target
     names = {
         "majority": "Baseline: classe majoritária",

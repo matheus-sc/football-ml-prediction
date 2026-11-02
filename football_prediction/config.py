@@ -32,12 +32,21 @@ class ExperimentConfig:
     use_sample_weight: bool = True
 
 
-MODEL_NAMES = (
+BASE_MODEL_NAMES = (
     "naive_bayes",
     "svm",
     "xgboost",
     "mlp_classifier",
 )
+
+ENSEMBLE_MODEL_NAMES = (
+    "voting_hard",
+    "voting_soft",
+    "stacking",
+)
+
+MODEL_NAMES = BASE_MODEL_NAMES
+ALL_MODEL_NAMES = BASE_MODEL_NAMES + ENSEMBLE_MODEL_NAMES
 
 THRESHOLDS = (0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70)
 
