@@ -38,6 +38,7 @@ class ExperimentResult:
     y_validation_all: pd.Series
     validation_predictions: pd.Series
     validation_model_classes: list[str]
+    validation_probabilities: pd.DataFrame | None
     final_model: FinalModelResult
 
     @property
@@ -75,7 +76,7 @@ def evaluate_k_fold(
     train_df: pd.DataFrame,
     feature_columns: list[str],
     config: ExperimentConfig,
-) -> tuple[pd.DataFrame, pd.Series, pd.Series, list[str]]:
+) -> tuple[pd.DataFrame, pd.Series, pd.Series, list[str], pd.DataFrame | None]:
     target = config.target
     X = train_df[feature_columns]
     y = train_df[target.target_column]
@@ -88,6 +89,7 @@ def evaluate_k_fold(
     fold_results = []
     y_true_parts = []
     prediction_parts = []
+    probability_parts = []
     final_model_classes = None
 
     for split_number, (train_index, validation_index) in enumerate(
@@ -115,6 +117,7 @@ def evaluate_k_fold(
             numeric_features=numeric_features,
             categorical_features=categorical_features,
             y_train=y_train,
+            n_splits=config.n_splits,
         )
         model_result.model.fit(
             X_train,
@@ -155,6 +158,14 @@ def evaluate_k_fold(
                     name="vencedor_previsto",
                 )
             )
+            if hasattr(model_result.model, "predict_proba"):
+                probability_parts.append(
+                    pd.DataFrame(
+                        model_result.model.predict_proba(X_validation),
+                        index=y_validation.index,
+                        columns=model_classes,
+                    )
+                )
 
     if final_model_classes is None:
         raise RuntimeError("Nenhum fold foi avaliado.")
@@ -164,6 +175,7 @@ def evaluate_k_fold(
         pd.concat(y_true_parts).sort_index(),
         pd.concat(prediction_parts).sort_index(),
         final_model_classes,
+        pd.concat(probability_parts).sort_index() if probability_parts else None,
     )
 
 
@@ -189,6 +201,7 @@ def fit_and_evaluate_final_model(
         numeric_features=numeric_features,
         categorical_features=categorical_features,
         y_train=y_train,
+        n_splits=config.n_splits,
     )
     model_result.model.fit(
         X_train,
@@ -240,6 +253,7 @@ def run_experiment(config: ExperimentConfig) -> ExperimentResult:
         y_validation_all,
         validation_predictions,
         validation_model_classes,
+        validation_probabilities,
     ) = evaluate_k_fold(train_df, dataset.feature_columns, config)
     final_model = fit_and_evaluate_final_model(
         train_df,
@@ -258,6 +272,7 @@ def run_experiment(config: ExperimentConfig) -> ExperimentResult:
         y_validation_all=y_validation_all,
         validation_predictions=validation_predictions,
         validation_model_classes=validation_model_classes,
+        validation_probabilities=validation_probabilities,
         final_model=final_model,
     )
 

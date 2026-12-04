@@ -37,7 +37,7 @@ def describe_model(
     combinacao = {
         "voting_hard": "voto majoritário sobre as classes previstas",
         "voting_soft": "média das probabilidades",
-        "stacking": "regressão logística sobre as probabilidades (cv interna de 5 folds)",
+        "stacking": "regressão logística sobre as probabilidades (cv interna com as partições da 1a repetição da validação cruzada)",
     }
     return {
         "modelos_base": ", ".join(BASE_MODEL_NAMES),

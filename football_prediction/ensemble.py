@@ -1,6 +1,7 @@
 from sklearn.base import BaseEstimator, ClassifierMixin, clone
 from sklearn.ensemble import StackingClassifier, VotingClassifier
 from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import RepeatedStratifiedKFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import LabelEncoder
 from sklearn.utils.class_weight import compute_sample_weight
@@ -100,6 +101,7 @@ def build_ensemble(
     numeric_features: list[str],
     categorical_features: list[str],
     use_sample_weight: bool = True,
+    n_splits: int = 5,
 ):
     estimators = build_base_estimators(
         include_draws,
@@ -124,7 +126,9 @@ def build_ensemble(
                 random_state=random_state,
             ),
             stack_method="predict_proba",
-            cv=5,
+            cv=RepeatedStratifiedKFold(
+                n_splits=n_splits, n_repeats=1, random_state=random_state
+            ),
             passthrough=False,
             n_jobs=1,
         )

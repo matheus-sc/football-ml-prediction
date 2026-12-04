@@ -189,6 +189,7 @@ def build_model(
     numeric_features: list[str],
     categorical_features: list[str],
     y_train: pd.Series,
+    n_splits: int = 5,
 ) -> ModelBuildResult:
     if classifier_name in ENSEMBLE_MODEL_NAMES:
         from .ensemble import build_ensemble
@@ -199,6 +200,7 @@ def build_model(
             random_state,
             numeric_features,
             categorical_features,
+            n_splits=n_splits,
         )
         return ModelBuildResult(
             model=Pipeline(steps=[("classifier", ensemble)]),
